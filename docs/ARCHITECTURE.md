@@ -112,3 +112,4 @@ sequenceDiagram
 - [0002 stdio-only transport](decisions/0002-stdio-only-transport.md)
 - [0003 untrusted-content wrapping with nonce](decisions/0003-untrusted-content-nonce.md)
 - [0004 supply-chain cooldowns](decisions/0004-supply-chain-cooldowns.md)
+- [0005 PR explainer trigger policy](decisions/0005-pr-explainer-trigger-policy.md)

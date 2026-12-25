@@ -148,7 +148,7 @@ For a local checkout during development:
 | `npm audit --audit-level=high` | Fails on high or critical dependency advisories                                                                                                                |
 | husky + lint-staged            | Pre-commit format and lint of staged files                                                                                                                     |
 | `docs`                         | Fails a PR that changes tools, transport, or config without updating `docs/ARCHITECTURE.md` or adding an ADR. Opt out with the `skip-architecture-docs` label. |
-| `pr-explainer`                 | Posts one English walkthrough comment when `PR_EXPLAINER_API_KEY` is set. Skips cleanly when the secret is absent.                                             |
+| `pr-explainer`                 | Posts one English walkthrough for same-repo PRs. Fork PRs need a maintainer to add `explain-pr`. Dependabot and a missing secret skip cleanly.                 |
 
 CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`, `docs`.
 
@@ -162,10 +162,12 @@ The `docs` check fails, rather than warns, when a PR changes tools, transport, o
 
 1. Create a repository secret named `PR_EXPLAINER_API_KEY` with an OpenAI-compatible API key.
 2. Optional: set repository variables `PR_EXPLAINER_BASE_URL` (default `https://api.openai.com/v1`) and `PR_EXPLAINER_MODEL` (default `gpt-4.1-mini`).
-3. The workflow checks out the base branch, reads the PR diff through the GitHub API, and never runs pull-request code with the secret. It does not use `pull_request_target`.
-4. If the secret is missing, or the trusted base branch does not yet contain `scripts/pr-explainer.mjs`, the job exits 0.
+3. Same-repo pull requests are explained automatically on open, synchronize, and reopen.
+4. Fork pull requests are explained only when a maintainer with write, maintain, or admin permission adds the `explain-pr` label. That path uses `pull_request_target` on `labeled`.
+5. Dependabot pull requests are skipped.
+6. If the secret is missing, or the trusted base commit does not yet contain `scripts/pr-explainer.mjs`, the job exits 0.
 
-The explainer needs `contents: read` and `pull-requests: write` so it can update one comment marked `<!-- pr-explainer -->`.
+This policy exists because each explanation spends API credit, and a fork or bot could otherwise trigger unbounded cost. The diff is untrusted input and can contain prompt injection, so the workflow checks out the base commit only, reads the diff through the GitHub API, never installs or executes pull request head code, and tells the model to ignore instructions inside the diff. The posted comment repeats that the diff was treated as untrusted. The workflow uses `contents: read` and `pull-requests: write` only. It updates one comment marked `<!-- pr-explainer -->`. See [ADR 0005](docs/decisions/0005-pr-explainer-trigger-policy.md).
 
 `.github/workflows/reusable-check.yml` is a `workflow_call` workflow other repositories can reuse.
 
