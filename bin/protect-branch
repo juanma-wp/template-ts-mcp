@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "Usage: bin/protect-branch owner/repo" >&2
+  exit 1
+fi
+
+REPO="$1"
+if [[ ! "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  echo "Expected owner/repo, got: $REPO" >&2
+  exit 1
+fi
+
+if ! command -v gh >/dev/null 2>&1; then
+  echo "gh is required: https://cli.github.com/" >&2
+  exit 1
+fi
+
+OWNER="${REPO%%/*}"
+NAME="${REPO##*/}"
+
+# Required checks match the stable CI job names in .github/workflows/ci.yml.
+# enforce_admins, pull request reviews, and no force-push are required by this template.
+gh api \
+  --method PUT \
+  -H "Accept: application/vnd.github+json" \
+  "/repos/${OWNER}/${NAME}/branches/main/protection" \
+  --input - <<'EOF'
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "check (22)",
+      "check (24)",
+      "check (26)",
+      "build",
+      "semgrep",
+      "gitleaks",
+      "audit",
+      "docs"
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 1
+  },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "block_creations": false,
+  "required_conversation_resolution": true
+}
+EOF
+
+echo "Protected ${OWNER}/${NAME}@main"

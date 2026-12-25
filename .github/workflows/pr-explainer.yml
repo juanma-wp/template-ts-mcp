@@ -1,0 +1,63 @@
+name: PR explainer
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  explain-same-repo:
+    name: pr-explainer
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check for explainer secret
+        id: secret
+        env:
+          PR_EXPLAINER_API_KEY: ${{ secrets.PR_EXPLAINER_API_KEY }}
+        run: |
+          if [ -n "$PR_EXPLAINER_API_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping PR explainer: PR_EXPLAINER_API_KEY is not set."
+          fi
+
+      # Base commit only. Never check out, install, or execute pull request head.
+      - name: Check out the base commit
+        if: steps.secret.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        if: steps.secret.outputs.present == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Post or update the walkthrough
+        if: steps.secret.outputs.present == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_EXPLAINER_API_KEY: ${{ secrets.PR_EXPLAINER_API_KEY }}
+          PR_EXPLAINER_BASE_URL: ${{ vars.PR_EXPLAINER_BASE_URL }}
+          PR_EXPLAINER_MODEL: ${{ vars.PR_EXPLAINER_MODEL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          EXPLAINER_MODE: same-repo
+        run: |
+          if [ ! -f scripts/pr-explainer.mjs ]; then
+            echo "Skipping PR explainer: trusted base branch does not contain scripts/pr-explainer.mjs yet."
+            exit 0
+          fi
+          node scripts/pr-explainer.mjs

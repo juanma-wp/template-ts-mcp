@@ -1,0 +1,2 @@
+# After init, replace the owner with a GitHub user or, for organizations, @org/team.
+* @{{OWNER}}
