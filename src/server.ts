@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { getToolTimeoutMs, SERVER_NAME } from './config.js';
 import { logger } from './logger.js';
 import { withTimeout } from './timeout.js';

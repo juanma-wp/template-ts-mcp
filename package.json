@@ -12,7 +12,8 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "npm": ">=11.10.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -50,11 +51,12 @@
     ]
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@modelcontextprotocol/server": "^2.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

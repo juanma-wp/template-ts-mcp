@@ -4,7 +4,7 @@
 
 This repository is a GitHub template for a stdio [Model Context Protocol](https://modelcontextprotocol.io/) server written in TypeScript, published to npm, and maintained mostly by AI coding agents. It ships a working sample server, real linting, tests, and a security baseline that any GitHub user or organization can adopt.
 
-The sample server uses the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) package (v1 maintenance line, MCP spec `2025-11-25`). v1 receives security fixes through about 2027-01-27. New servers that want the 2026-07-28 spec should plan a migration to `@modelcontextprotocol/server`.
+The sample server uses the official MCP TypeScript SDK v2: [`@modelcontextprotocol/server`](https://www.npmjs.com/package/@modelcontextprotocol/server) `^2.6.0`, implementing MCP spec `2026-07-28`. Integration tests use [`@modelcontextprotocol/client`](https://www.npmjs.com/package/@modelcontextprotocol/client). The stdio-only server does not pull the v1 HTTP stack.
 
 ## Use this template from any GitHub account
 
@@ -185,7 +185,7 @@ git push origin v0.1.0
 
 The release workflow checks that the tag is on `main` and matches `package.json`, then builds, tests, audits, and publishes with `npm publish --provenance` when `NPM_TOKEN` is set or npm trusted publishing (OIDC) is configured. If neither credential is available, publish is skipped. A publish error fails the job.
 
-Trusted publishing needs npm `>=11.5.1`, `id-token: write`, and a trusted publisher whose workflow filename is `release.yml`. `min-release-age=7` in `.npmrc` needs npm `>=11.10`; Node 22 ships npm 10, so upgrade npm locally if you want that install cooldown. Dependabot cooldown does not depend on the local npm version.
+Trusted publishing needs npm `>=11.5.1`, `id-token: write`, and a trusted publisher whose workflow filename is `release.yml`. `package.json` requires npm `>=11.10.0` so `.npmrc` `min-release-age=7` is enforced. Node 22 ships npm 10, so upgrade npm before installing (`npm install -g npm@11`). CI installs npm 11 on every Node version. Dependabot cooldown does not depend on the local npm version.
 
 ## License
 

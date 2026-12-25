@@ -7,8 +7,9 @@ Instructions for humans and coding agents working in this repository.
 This is a TypeScript/Node stdio MCP server published to npm. The sample tools are `echo` and `read_text_file`. Replace them with the real tools for {{PACKAGE_NAME}} after `npm run init`.
 
 - Runtime: Node.js >= 22
-- Protocol: MCP over stdio via `@modelcontextprotocol/sdk` v1 (spec `2025-11-25`; security fixes through about 2027-01-27)
-- npm `>=11.10` is required for `.npmrc` `min-release-age`; CI installs that npm on every Node version
+- Protocol: MCP over stdio via `@modelcontextprotocol/server` v2 (`^2.6.0`, spec `2026-07-28`)
+- Tests use `@modelcontextprotocol/client` v2
+- npm `>=11.10.0` is required (`engines.npm` + `engine-strict`) so `.npmrc` `min-release-age` applies; CI installs npm 11 on every Node version
 - Validation: Zod schemas on every tool input
 - Package identity lives in `package.json` and `src/config.ts` (`SERVER_NAME`)
 
@@ -61,7 +62,7 @@ Treat these as high-risk. Change them only with tests and a clear reason:
 - Timeouts in `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
 - GitHub Actions workflows, especially release and publish
 - `bin/protect-branch`
-- Dependency updates that affect `@modelcontextprotocol/sdk`, `zod`, or the toolchain
+- Dependency updates that affect `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, `zod`, or the toolchain
 
 ## Security baseline
 
