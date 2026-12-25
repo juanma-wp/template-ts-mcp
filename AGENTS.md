@@ -66,7 +66,7 @@ Treat these as high-risk. Change them only with tests and a clear reason:
 - Logging and secret redaction in `src/logger.ts`
 - Timeouts in `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
 - GitHub Actions workflows, especially release, publish, and the PR explainer
-- The PR explainer trigger policy in `.github/workflows/pr-explainer.yml`
+- The PR explainer trigger policy in `.github/workflows/pr-explainer.yml` and `.github/workflows/pr-explainer-fork.yml`
 - `bin/protect-branch`
 - Dependency updates that affect `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, `zod`, or the toolchain
 

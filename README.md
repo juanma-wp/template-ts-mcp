@@ -163,7 +163,7 @@ The `docs` check fails, rather than warns, when a PR changes tools, transport, o
 1. Create a repository secret named `PR_EXPLAINER_API_KEY` with an OpenAI-compatible API key.
 2. Optional: set repository variables `PR_EXPLAINER_BASE_URL` (default `https://api.openai.com/v1`) and `PR_EXPLAINER_MODEL` (default `gpt-4.1-mini`).
 3. Same-repo pull requests are explained automatically on open, synchronize, and reopen.
-4. Fork pull requests are explained only when a maintainer with write, maintain, or admin permission adds the `explain-pr` label. That path uses `pull_request_target` on `labeled`.
+4. Fork pull requests are explained only when a maintainer with write, maintain, or admin permission adds the `explain-pr` label. That path uses `pull_request_target` on `labeled` and checks out the base commit only.
 5. Dependabot pull requests are skipped.
 6. If the secret is missing, or the trusted base commit does not yet contain `scripts/pr-explainer.mjs`, the job exits 0.
 

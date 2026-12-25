@@ -102,19 +102,30 @@ describe('PR explainer policy', () => {
   });
 
   it('keeps the workflow on the owner trigger policy and least privilege', async () => {
-    const workflow = await readFile(path.join(ROOT, '.github/workflows/pr-explainer.yml'), 'utf8');
+    const sameRepo = await readFile(path.join(ROOT, '.github/workflows/pr-explainer.yml'), 'utf8');
+    const fork = await readFile(path.join(ROOT, '.github/workflows/pr-explainer-fork.yml'), 'utf8');
 
-    expect(workflow).toContain('types: [opened, synchronize, reopened]');
-    expect(workflow).toContain('pull_request_target:');
-    expect(workflow).toContain('types: [labeled]');
-    expect(workflow).toContain("github.event.label.name == 'explain-pr'");
-    expect(workflow).toContain('dependabot[bot]');
-    expect(workflow).toContain('contents: read');
-    expect(workflow).toContain('pull-requests: write');
-    expect(workflow).toContain('ref: ${{ github.event.pull_request.base.sha }}');
-    expect(workflow).not.toContain('github.event.pull_request.head.sha');
-    expect(workflow).not.toContain('npm ci');
-    expect(workflow).not.toContain('npm install');
-    expect(workflow).not.toContain('permissions: write-all');
+    expect(sameRepo).toContain('types: [opened, synchronize, reopened]');
+    expect(sameRepo).not.toContain('pull_request_target');
+    expect(fork).toContain('pull_request_target:');
+    expect(fork).toContain('types: [labeled]');
+    expect(fork).toContain("github.event.label.name == 'explain-pr'");
+    expect(sameRepo).toContain('dependabot[bot]');
+    expect(fork).toContain('dependabot[bot]');
+    expect(sameRepo).toContain('contents: read');
+    expect(fork).toContain('contents: read');
+    expect(sameRepo).toContain('pull-requests: write');
+    expect(fork).toContain('pull-requests: write');
+    expect(sameRepo).toContain('ref: ${{ github.event.pull_request.base.sha }}');
+    expect(fork).toContain('BASE_SHA: ${{ github.event.pull_request.base.sha }}');
+    expect(fork).toContain('ref: ${{ steps.base.outputs.sha }}');
+    expect(sameRepo).not.toContain('github.event.pull_request.head.sha');
+    expect(fork).not.toContain('github.event.pull_request.head.sha');
+    expect(sameRepo).not.toContain('npm ci');
+    expect(fork).not.toContain('npm ci');
+    expect(sameRepo).not.toContain('npm install');
+    expect(fork).not.toContain('npm install');
+    expect(sameRepo).not.toContain('permissions: write-all');
+    expect(fork).not.toContain('permissions: write-all');
   });
 });

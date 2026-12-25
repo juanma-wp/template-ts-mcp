@@ -12,7 +12,8 @@ This policy is shared with the WordPress plugin and Chrome extension templates.
 ## Decision
 
 - Explain same-repo pull requests automatically on `opened`, `synchronize`, and `reopened`.
-- Explain fork pull requests only when a maintainer with write, maintain, or admin permission adds the `explain-pr` label. That path uses `pull_request_target` on `labeled`.
+- Explain fork pull requests only when a maintainer with write, maintain, or admin permission adds the `explain-pr` label. That path uses `pull_request_target` on `labeled` in `.github/workflows/pr-explainer-fork.yml`.
+- Check out the resolved base commit SHA. Do not pass a `pull_request` expression to `actions/checkout` in the `pull_request_target` workflow.
 - Skip Dependabot pull requests.
 - Skip with a green job when `PR_EXPLAINER_API_KEY` is absent.
 - Check out the base commit only. Read the diff through the GitHub API. Never install or execute pull request head code.
