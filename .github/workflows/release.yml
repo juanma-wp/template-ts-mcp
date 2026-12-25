@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Check tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION" >&2
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run quality gate
+        run: npm run check
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish to npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "Publishing with NPM_TOKEN"
+            npm publish --provenance --access public
+            exit 0
+          fi
+
+          echo "NPM_TOKEN is not set; attempting npm trusted publishing (OIDC)"
+          set +e
+          publish_output="$(npm publish --provenance --access public 2>&1)"
+          publish_status=$?
+          set -e
+          printf '%s\n' "$publish_output"
+          if [ "$publish_status" -eq 0 ]; then
+            exit 0
+          fi
+          if printf '%s\n' "$publish_output" | grep -Eqi 'ENEEDAUTH|need auth|Unable to authenticate|OIDC|trusted publishing'; then
+            echo "Skipping npm publish: NPM_TOKEN is absent and trusted publishing is not configured"
+            exit 0
+          fi
+          exit "$publish_status"

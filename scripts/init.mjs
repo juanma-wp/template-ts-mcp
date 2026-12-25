@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+
+import { readFile, writeFile, unlink, access } from 'node:fs/promises';
+import path from 'node:path';
+import readline from 'node:readline/promises';
+import { stdin as input, stdout as output } from 'node:process';
+
+const ROOT = process.cwd();
+
+const PLACEHOLDERS = {
+  DESCRIPTION: '{{DESCRIPTION}}',
+  AUTHOR: '{{AUTHOR}}',
+  OWNER: '{{OWNER}}',
+  REPO: '{{REPO}}',
+  PACKAGE_NAME: '{{PACKAGE_NAME}}',
+  SERVER_NAME: '{{SERVER_NAME}}',
+  BIN_NAME: '{{BIN_NAME}}',
+  REPOSITORY_URL: '{{REPOSITORY_URL}}',
+};
+
+const TEMPLATE_DEFAULTS = {
+  packageName: 'mcp-server-template',
+  serverName: 'mcp-server-template',
+  binName: 'mcp-server-template',
+};
+
+const TEXT_FILES = [
+  'package.json',
+  'package-lock.json',
+  'README.md',
+  'AGENTS.md',
+  'CLAUDE.md',
+  'SECURITY.md',
+  'LICENSE',
+  'src/config.ts',
+  '.github/CODEOWNERS',
+  '.github/PULL_REQUEST_TEMPLATE.md',
+];
+
+function parseArgs(argv) {
+  const values = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (!arg.startsWith('--')) {
+      continue;
+    }
+    const key = arg.slice(2);
+    const next = argv[i + 1];
+    if (!next || next.startsWith('--')) {
+      values[key] = 'true';
+      continue;
+    }
+    values[key] = next;
+    i += 1;
+  }
+  return values;
+}
+
+function assertPackageName(name) {
+  const pattern = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+  if (!pattern.test(name)) {
+    throw new Error(`Invalid npm package name: ${name}`);
+  }
+}
+
+function assertSlug(value, label) {
+  if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
+    throw new Error(`Invalid ${label}: ${value}`);
+  }
+}
+
+function deriveBinName(packageName) {
+  const unscoped = packageName.includes('/') ? packageName.split('/')[1] : packageName;
+  return unscoped;
+}
+
+async function promptMissing(answers) {
+  if (!input.isTTY) {
+    return answers;
+  }
+
+  const rl = readline.createInterface({ input, output });
+  try {
+    const ask = async (key, label, fallback) => {
+      if (answers[key]) {
+        return answers[key];
+      }
+      const suffix = fallback ? ` (${fallback})` : '';
+      const value = (await rl.question(`${label}${suffix}: `)).trim();
+      return value || fallback || '';
+    };
+
+    answers.packageName = await ask('packageName', 'npm package name', answers.packageName);
+    answers.serverName = await ask('serverName', 'MCP server name', answers.packageName);
+    answers.description = await ask('description', 'Package description', answers.description);
+    answers.owner = await ask('owner', 'GitHub owner (user or org)', answers.owner);
+    answers.repo = await ask('repo', 'GitHub repository name', answers.repo);
+    answers.author = await ask('author', 'Author', answers.author);
+    answers.binName = await ask('binName', 'CLI bin name', deriveBinName(answers.packageName));
+  } finally {
+    rl.close();
+  }
+
+  return answers;
+}
+
+function replaceAll(content, replacements) {
+  let next = content;
+  for (const [from, to] of replacements) {
+    next = next.split(from).join(to);
+  }
+  return next;
+}
+
+async function fileExists(filePath) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function rewritePackageJson(answers) {
+  const packagePath = path.join(ROOT, 'package.json');
+  const manifest = JSON.parse(await readFile(packagePath, 'utf8'));
+
+  manifest.name = answers.packageName;
+  manifest.description = answers.description;
+  manifest.author = answers.author;
+  manifest.private = undefined;
+  delete manifest.private;
+  manifest.bin = {
+    [answers.binName]: './dist/cli.js',
+  };
+  manifest.repository = {
+    type: 'git',
+    url: `git+${answers.repositoryUrl}.git`,
+  };
+  manifest.homepage = `${answers.repositoryUrl}#readme`;
+  manifest.bugs = {
+    url: `${answers.repositoryUrl}/issues`,
+  };
+
+  if (manifest.scripts?.init) {
+    delete manifest.scripts.init;
+  }
+
+  await writeFile(packagePath, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+async function rewriteLockfile(answers) {
+  const lockPath = path.join(ROOT, 'package-lock.json');
+  if (!(await fileExists(lockPath))) {
+    return;
+  }
+
+  const lock = JSON.parse(await readFile(lockPath, 'utf8'));
+  lock.name = answers.packageName;
+  if (lock.packages?.['']) {
+    lock.packages[''].name = answers.packageName;
+    lock.packages[''].bin = {
+      [answers.binName]: 'dist/cli.js',
+    };
+  }
+  await writeFile(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const answers = await promptMissing({
+    packageName: args['package-name'] ?? process.env.INIT_PACKAGE_NAME ?? '',
+    serverName: args['server-name'] ?? process.env.INIT_SERVER_NAME ?? '',
+    description: args.description ?? process.env.INIT_DESCRIPTION ?? '',
+    owner: args.owner ?? process.env.INIT_OWNER ?? '',
+    repo: args.repo ?? process.env.INIT_REPO ?? '',
+    author: args.author ?? process.env.INIT_AUTHOR ?? '',
+    binName: args['bin-name'] ?? process.env.INIT_BIN_NAME ?? '',
+  });
+
+  if (
+    !answers.packageName ||
+    !answers.serverName ||
+    !answers.description ||
+    !answers.owner ||
+    !answers.repo ||
+    !answers.author
+  ) {
+    throw new Error(
+      'Missing required values. Pass --package-name, --server-name, --description, --owner, --repo and --author, or run interactively.',
+    );
+  }
+
+  if (!answers.binName) {
+    answers.binName = deriveBinName(answers.packageName);
+  }
+
+  assertPackageName(answers.packageName);
+  assertPackageName(answers.binName);
+  assertSlug(answers.owner, 'owner');
+  assertSlug(answers.repo, 'repo');
+  answers.repositoryUrl = `https://github.com/${answers.owner}/${answers.repo}`;
+
+  const replacements = [
+    [PLACEHOLDERS.DESCRIPTION, answers.description],
+    [PLACEHOLDERS.AUTHOR, answers.author],
+    [PLACEHOLDERS.OWNER, answers.owner],
+    [PLACEHOLDERS.REPO, answers.repo],
+    [PLACEHOLDERS.PACKAGE_NAME, answers.packageName],
+    [PLACEHOLDERS.SERVER_NAME, answers.serverName],
+    [PLACEHOLDERS.BIN_NAME, answers.binName],
+    [PLACEHOLDERS.REPOSITORY_URL, answers.repositoryUrl],
+    [TEMPLATE_DEFAULTS.packageName, answers.packageName],
+    [TEMPLATE_DEFAULTS.serverName, answers.serverName],
+    [TEMPLATE_DEFAULTS.binName, answers.binName],
+  ];
+
+  await rewritePackageJson(answers);
+  await rewriteLockfile(answers);
+
+  for (const relative of TEXT_FILES) {
+    if (relative === 'package.json' || relative === 'package-lock.json') {
+      continue;
+    }
+    const filePath = path.join(ROOT, relative);
+    if (!(await fileExists(filePath))) {
+      continue;
+    }
+    const original = await readFile(filePath, 'utf8');
+    const updated = replaceAll(original, replacements);
+    if (updated !== original) {
+      await writeFile(filePath, updated);
+    }
+  }
+
+  const initScript = path.join(ROOT, 'scripts', 'init.mjs');
+  if (await fileExists(initScript)) {
+    await unlink(initScript);
+  }
+
+  console.log(`Initialized ${answers.packageName} for ${answers.owner}/${answers.repo}.`);
+  console.log('Next: npm install && npm run check');
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});
