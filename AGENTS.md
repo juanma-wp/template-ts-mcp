@@ -38,6 +38,9 @@ Always run `npm run check` before opening or updating a pull request.
 - Keep the stdio integration test covering listTools and at least one successful call.
 - Prefer small, focused pull requests.
 - Use conventional commits (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`).
+- Update `docs/ARCHITECTURE.md` when tools, transport, configuration, or trust boundaries change.
+- Add an ADR under `docs/decisions/` for significant technical decisions.
+- Write pull request descriptions for a reader who did not write the code. Use the PR template sections.
 
 ## Definition of done
 
@@ -47,7 +50,8 @@ A change is done when all of the following are true:
 - New or changed tools have unit tests for valid and invalid input
 - Integration coverage still spawns the server and calls tools through an MCP client
 - Security rules below still hold
-- README, AGENTS.md, and client registration snippets stay accurate
+- README, AGENTS.md, `docs/ARCHITECTURE.md`, and client registration snippets stay accurate
+- Significant technical decisions have an ADR
 - CI is green
 - A human has approved the pull request
 

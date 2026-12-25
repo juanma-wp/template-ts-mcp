@@ -136,19 +136,36 @@ For a local checkout during development:
 
 ## Quality checks
 
-| Check                          | What it does                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `typecheck`                    | Strict TypeScript, including `noUncheckedIndexedAccess`                                                             |
-| `lint`                         | ESLint with typescript-eslint, plus Prettier                                                                        |
-| `test`                         | Vitest unit tests for each tool (valid and invalid input) and a stdio integration test that spawns the built server |
-| `check`                        | typecheck + lint + test                                                                                             |
-| `build`                        | Compile `src/` to `dist/` for npm and `npx`                                                                         |
-| Semgrep                        | Static security scan (`p/default`)                                                                                  |
-| gitleaks                       | Secret scan of git history using the MIT CLI (no org license)                                                       |
-| `npm audit --audit-level=high` | Fails on high or critical dependency advisories                                                                     |
-| husky + lint-staged            | Pre-commit format and lint of staged files                                                                          |
+| Check                          | What it does                                                                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typecheck`                    | Strict TypeScript, including `noUncheckedIndexedAccess`                                                                                                        |
+| `lint`                         | ESLint with typescript-eslint, plus Prettier                                                                                                                   |
+| `test`                         | Vitest unit tests for each tool (valid and invalid input) and a stdio integration test that spawns the built server                                            |
+| `check`                        | typecheck + lint + test                                                                                                                                        |
+| `build`                        | Compile `src/` to `dist/` for npm and `npx`                                                                                                                    |
+| Semgrep                        | Static security scan (`p/default`)                                                                                                                             |
+| gitleaks                       | Secret scan of git history using the MIT CLI (no org license)                                                                                                  |
+| `npm audit --audit-level=high` | Fails on high or critical dependency advisories                                                                                                                |
+| husky + lint-staged            | Pre-commit format and lint of staged files                                                                                                                     |
+| `docs`                         | Fails a PR that changes tools, transport, or config without updating `docs/ARCHITECTURE.md` or adding an ADR. Opt out with the `skip-architecture-docs` label. |
+| `pr-explainer`                 | Posts one English walkthrough comment when `PR_EXPLAINER_API_KEY` is set. Skips cleanly when the secret is absent.                                             |
 
-CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`.
+CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`, `docs`.
+
+## Code understanding
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the server map, tool trust boundaries, and diagrams. Record significant choices in [docs/decisions/](docs/decisions/).
+
+The `docs` check fails, rather than warns, when a PR changes tools, transport, or config without updating that map or adding an ADR. A warning is easy to ignore, and the owner needs those files to stay current. Apply the `skip-architecture-docs` label only when a human agrees the docs are unaffected.
+
+### PR explainer setup
+
+1. Create a repository secret named `PR_EXPLAINER_API_KEY` with an OpenAI-compatible API key.
+2. Optional: set repository variables `PR_EXPLAINER_BASE_URL` (default `https://api.openai.com/v1`) and `PR_EXPLAINER_MODEL` (default `gpt-4.1-mini`).
+3. The workflow checks out the base branch, reads the PR diff through the GitHub API, and never runs pull-request code with the secret. It does not use `pull_request_target`.
+4. If the secret is missing, or the trusted base branch does not yet contain `scripts/pr-explainer.mjs`, the job exits 0.
+
+The explainer needs `contents: read` and `pull-requests: write` so it can update one comment marked `<!-- pr-explainer -->`.
 
 `.github/workflows/reusable-check.yml` is a `workflow_call` workflow other repositories can reuse.
 

@@ -37,7 +37,8 @@ gh api \
       "build",
       "semgrep",
       "gitleaks",
-      "audit"
+      "audit",
+      "docs"
     ]
   },
   "enforce_admins": true,

@@ -26,6 +26,7 @@ const TEXT_FILES = [
   'SECURITY.md',
   'LICENSE',
   'src/config.ts',
+  'docs/ARCHITECTURE.md',
   '.github/CODEOWNERS',
   '.github/PULL_REQUEST_TEMPLATE.md',
 ];

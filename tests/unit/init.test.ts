@@ -66,6 +66,7 @@ describe('npm run init', () => {
       };
       const config = await readFile(path.join(target, 'src', 'config.ts'), 'utf8');
       const readme = await readFile(path.join(target, 'README.md'), 'utf8');
+      const architecture = await readFile(path.join(target, 'docs', 'ARCHITECTURE.md'), 'utf8');
 
       expect(manifest.name).toBe('@acme/hello-mcp');
       expect(manifest.bin['hello-mcp']).toBe('./dist/cli.js');
@@ -76,6 +77,8 @@ describe('npm run init', () => {
       expect(readme).toContain('hello-mcp');
       expect(readme).not.toContain('{{SERVER_NAME}}');
       expect(readme).not.toContain('{{PACKAGE_NAME}}');
+      expect(architecture).toContain('hello-mcp');
+      expect(architecture).not.toContain('{{SERVER_NAME}}');
     } finally {
       await rm(target, { recursive: true, force: true });
     }

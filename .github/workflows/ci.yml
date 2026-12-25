@@ -143,3 +143,29 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  docs:
+    name: docs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Require architecture docs for tool, transport, or config changes
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git fetch origin "$BASE_BRANCH"
+          node scripts/check-architecture-docs.mjs
