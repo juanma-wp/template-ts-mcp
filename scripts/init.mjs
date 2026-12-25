@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
-import { readFile, writeFile, unlink, access } from 'node:fs/promises';
+import { access, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
 import { stdin as input, stdout as output } from 'node:process';
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const PLACEHOLDERS = {
   DESCRIPTION: '{{DESCRIPTION}}',
@@ -18,15 +19,7 @@ const PLACEHOLDERS = {
   REPOSITORY_URL: '{{REPOSITORY_URL}}',
 };
 
-const TEMPLATE_DEFAULTS = {
-  packageName: 'mcp-server-template',
-  serverName: 'mcp-server-template',
-  binName: 'mcp-server-template',
-};
-
 const TEXT_FILES = [
-  'package.json',
-  'package-lock.json',
   'README.md',
   'AGENTS.md',
   'CLAUDE.md',
@@ -44,13 +37,20 @@ function parseArgs(argv) {
     if (!arg.startsWith('--')) {
       continue;
     }
-    const key = arg.slice(2);
-    const next = argv[i + 1];
-    if (!next || next.startsWith('--')) {
-      values[key] = 'true';
+
+    const body = arg.slice(2);
+    const eq = body.indexOf('=');
+    if (eq !== -1) {
+      values[body.slice(0, eq)] = body.slice(eq + 1);
       continue;
     }
-    values[key] = next;
+
+    const next = argv[i + 1];
+    if (!next || next.startsWith('--')) {
+      values[body] = 'true';
+      continue;
+    }
+    values[body] = next;
     i += 1;
   }
   return values;
@@ -63,6 +63,12 @@ function assertPackageName(name) {
   }
 }
 
+function assertBinName(name) {
+  if (!/^[a-z0-9-~][a-z0-9-._~]*$/.test(name)) {
+    throw new Error(`Invalid bin name: ${name}`);
+  }
+}
+
 function assertSlug(value, label) {
   if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
     throw new Error(`Invalid ${label}: ${value}`);
@@ -70,8 +76,7 @@ function assertSlug(value, label) {
 }
 
 function deriveBinName(packageName) {
-  const unscoped = packageName.includes('/') ? packageName.split('/')[1] : packageName;
-  return unscoped;
+  return packageName.includes('/') ? packageName.split('/')[1] : packageName;
 }
 
 async function promptMissing(answers) {
@@ -91,7 +96,7 @@ async function promptMissing(answers) {
     };
 
     answers.packageName = await ask('packageName', 'npm package name', answers.packageName);
-    answers.serverName = await ask('serverName', 'MCP server name', answers.packageName);
+    answers.serverName = await ask('serverName', 'MCP server name', answers.serverName);
     answers.description = await ask('description', 'Package description', answers.description);
     answers.owner = await ask('owner', 'GitHub owner (user or org)', answers.owner);
     answers.repo = await ask('repo', 'GitHub repository name', answers.repo);
@@ -124,11 +129,9 @@ async function fileExists(filePath) {
 async function rewritePackageJson(answers) {
   const packagePath = path.join(ROOT, 'package.json');
   const manifest = JSON.parse(await readFile(packagePath, 'utf8'));
-
   manifest.name = answers.packageName;
   manifest.description = answers.description;
   manifest.author = answers.author;
-  manifest.private = undefined;
   delete manifest.private;
   manifest.bin = {
     [answers.binName]: './dist/cli.js',
@@ -196,7 +199,7 @@ async function main() {
   }
 
   assertPackageName(answers.packageName);
-  assertPackageName(answers.binName);
+  assertBinName(answers.binName);
   assertSlug(answers.owner, 'owner');
   assertSlug(answers.repo, 'repo');
   answers.repositoryUrl = `https://github.com/${answers.owner}/${answers.repo}`;
@@ -210,18 +213,12 @@ async function main() {
     [PLACEHOLDERS.SERVER_NAME, answers.serverName],
     [PLACEHOLDERS.BIN_NAME, answers.binName],
     [PLACEHOLDERS.REPOSITORY_URL, answers.repositoryUrl],
-    [TEMPLATE_DEFAULTS.packageName, answers.packageName],
-    [TEMPLATE_DEFAULTS.serverName, answers.serverName],
-    [TEMPLATE_DEFAULTS.binName, answers.binName],
   ];
 
   await rewritePackageJson(answers);
   await rewriteLockfile(answers);
 
   for (const relative of TEXT_FILES) {
-    if (relative === 'package.json' || relative === 'package-lock.json') {
-      continue;
-    }
     const filePath = path.join(ROOT, relative);
     if (!(await fileExists(filePath))) {
       continue;
@@ -238,8 +235,16 @@ async function main() {
     await unlink(initScript);
   }
 
+  const scriptsDir = path.join(ROOT, 'scripts');
+  if (await fileExists(scriptsDir)) {
+    const remaining = await readdir(scriptsDir);
+    if (remaining.length === 0) {
+      await rmdir(scriptsDir);
+    }
+  }
+
   console.log(`Initialized ${answers.packageName} for ${answers.owner}/${answers.repo}.`);
-  console.log('Next: npm install && npm run check');
+  console.log('Next: npm run check');
 }
 
 main().catch((error) => {

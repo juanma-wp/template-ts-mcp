@@ -1,8 +1,11 @@
 /** MCP server name advertised to clients. Replaced by `npm run init`. */
-export const SERVER_NAME = 'mcp-server-template';
+export const SERVER_NAME = '{{SERVER_NAME}}';
 
 /** Default timeout applied to every tool handler. */
 export const DEFAULT_TOOL_TIMEOUT_MS = 10_000;
+
+/** Upper bound for `MCP_TOOL_TIMEOUT_MS`. */
+export const MAX_TOOL_TIMEOUT_MS = 60_000;
 
 /** Maximum characters accepted by the echo tool. */
 export const MAX_ECHO_MESSAGE_LENGTH = 4_000;
@@ -30,5 +33,5 @@ export function getToolTimeoutMs(): number {
     return DEFAULT_TOOL_TIMEOUT_MS;
   }
 
-  return parsed;
+  return Math.min(parsed, MAX_TOOL_TIMEOUT_MS);
 }

@@ -17,6 +17,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Use Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -24,6 +27,14 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           cache: npm
+
+      - name: Require the tag commit to be on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Release tags must point at a commit contained in main" >&2
+            exit 1
+          fi
 
       - name: Check tag matches package.json version
         run: |
@@ -40,6 +51,9 @@ jobs:
       - name: Run quality gate
         run: npm run check
 
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
       - name: Build
         run: npm run build
 
@@ -54,17 +68,10 @@ jobs:
             exit 0
           fi
 
-          echo "NPM_TOKEN is not set; attempting npm trusted publishing (OIDC)"
-          set +e
-          publish_output="$(npm publish --provenance --access public 2>&1)"
-          publish_status=$?
-          set -e
-          printf '%s\n' "$publish_output"
-          if [ "$publish_status" -eq 0 ]; then
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL}" ]; then
+            echo "NPM_TOKEN is not set; publishing with npm trusted publishing (OIDC)"
+            npm publish --provenance --access public
             exit 0
           fi
-          if printf '%s\n' "$publish_output" | grep -Eqi 'ENEEDAUTH|need auth|Unable to authenticate|OIDC|trusted publishing'; then
-            echo "Skipping npm publish: NPM_TOKEN is absent and trusted publishing is not configured"
-            exit 0
-          fi
-          exit "$publish_status"
+
+          echo "Skipping npm publish: NPM_TOKEN is absent and OIDC trusted publishing is unavailable"

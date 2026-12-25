@@ -24,12 +24,17 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+
+      - name: Use npm with min-release-age support
+        run: npm install -g npm@11.17.0
 
       - name: Install dependencies
         run: npm ci
@@ -44,6 +49,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -57,8 +64,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Verify bin entry
-        run: test -f dist/cli.js && node --check dist/cli.js
+      - name: Verify bin entry and package contents
+        run: |
+          test -f dist/cli.js && node --check dist/cli.js
+          npm pack --dry-run --ignore-scripts > pack.txt 2>&1
+          grep -q 'dist/cli.js' pack.txt
+          if grep -q '\.map' pack.txt; then
+            echo "Source maps should not be published" >&2
+            exit 1
+          fi
 
   semgrep:
     name: semgrep
@@ -67,13 +81,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Scan with Semgrep Community Edition
         run: >-
           docker run --rm
           -v "$GITHUB_WORKSPACE:/src:ro"
           -w /src
-          semgrep/semgrep:1.190.0
+          semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
           semgrep scan --config p/default --error .
 
   gitleaks:
@@ -85,12 +101,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install gitleaks CLI
         env:
           GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o gitleaks.tgz
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
           tar -xzf gitleaks.tgz gitleaks
           sudo mv gitleaks /usr/local/bin/gitleaks
 
@@ -104,6 +123,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

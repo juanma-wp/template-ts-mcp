@@ -26,7 +26,7 @@
   ],
   "scripts": {
     "init": "node scripts/init.mjs",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "start": "node dist/cli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
@@ -38,7 +38,8 @@
     "test:integration": "npm run build && vitest run tests/integration",
     "test:watch": "vitest tests/unit",
     "check": "npm run typecheck && npm run lint && npm test",
-    "prepare": "husky"
+    "prepack": "npm run build",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "lint-staged": {
     "*.{ts,mjs,js,json,md,yml,yaml}": [

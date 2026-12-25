@@ -25,6 +25,12 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      'no-console': 'error',
+    },
+  },
+  {
+    files: ['src/logger.ts'],
+    rules: {
       'no-console': ['error', { allow: ['error'] }],
     },
   },

@@ -81,6 +81,8 @@ describe('stdio MCP server', () => {
     const names = tools.tools.map((tool) => tool.name).sort();
 
     expect(names).toEqual(['echo', 'read_text_file']);
+    const echoTool = tools.tools.find((tool) => tool.name === 'echo');
+    expect(echoTool?.inputSchema).toMatchObject({ additionalProperties: false });
 
     const result = await connection.client.callTool({
       name: 'echo',

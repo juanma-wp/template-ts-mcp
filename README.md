@@ -4,7 +4,7 @@
 
 This repository is a GitHub template for a stdio [Model Context Protocol](https://modelcontextprotocol.io/) server written in TypeScript, published to npm, and maintained mostly by AI coding agents. It ships a working sample server, real linting, tests, and a security baseline that any GitHub user or organization can adopt.
 
-The sample server uses the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) package.
+The sample server uses the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) package (v1 maintenance line, MCP spec `2025-11-25`). v1 receives security fixes through about 2027-01-27. New servers that want the 2026-07-28 spec should plan a migration to `@modelcontextprotocol/server`.
 
 ## Use this template from any GitHub account
 
@@ -169,7 +169,7 @@ See [AGENTS.md](AGENTS.md) for commands, conventions, definition of done, and fo
 
 Follow the MCP security baseline in [AGENTS.md](AGENTS.md):
 
-- [MCP Security Best Practices](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
+- [MCP Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 - [OWASP MCP Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html)
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
@@ -183,7 +183,9 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The release workflow checks version consistency, builds, tests, and publishes with `npm publish --provenance` when `NPM_TOKEN` is set or npm trusted publishing (OIDC) is configured. If neither is available, publish is skipped.
+The release workflow checks that the tag is on `main` and matches `package.json`, then builds, tests, audits, and publishes with `npm publish --provenance` when `NPM_TOKEN` is set or npm trusted publishing (OIDC) is configured. If neither credential is available, publish is skipped. A publish error fails the job.
+
+Trusted publishing needs npm `>=11.5.1`, `id-token: write`, and a trusted publisher whose workflow filename is `release.yml`. `min-release-age=7` in `.npmrc` needs npm `>=11.10`; Node 22 ships npm 10, so upgrade npm locally if you want that install cooldown. Dependabot cooldown does not depend on the local npm version.
 
 ## License
 

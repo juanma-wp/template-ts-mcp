@@ -7,7 +7,8 @@ Instructions for humans and coding agents working in this repository.
 This is a TypeScript/Node stdio MCP server published to npm. The sample tools are `echo` and `read_text_file`. Replace them with the real tools for {{PACKAGE_NAME}} after `npm run init`.
 
 - Runtime: Node.js >= 22
-- Protocol: MCP over stdio via `@modelcontextprotocol/sdk`
+- Protocol: MCP over stdio via `@modelcontextprotocol/sdk` v1 (spec `2025-11-25`; security fixes through about 2027-01-27)
+- npm `>=11.10` is required for `.npmrc` `min-release-age`; CI installs that npm on every Node version
 - Validation: Zod schemas on every tool input
 - Package identity lives in `package.json` and `src/config.ts` (`SERVER_NAME`)
 
@@ -64,7 +65,7 @@ Treat these as high-risk. Change them only with tests and a clear reason:
 
 ## Security baseline
 
-These rules are mandatory. They follow [MCP Security Best Practices](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices) and the [OWASP MCP Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html).
+These rules are mandatory. They follow [MCP Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices) and the [OWASP MCP Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html).
 
 1. **Validate all tool inputs.** Treat model-supplied arguments as untrusted. Enforce types, lengths, enums, and `.strict()` objects. Never pass raw strings to a shell.
 2. **Do not log tokens or secrets.** Redact credentials, cookies, authorization headers, and API keys. Never print secrets to stdout or stderr.
@@ -78,6 +79,8 @@ These rules are mandatory. They follow [MCP Security Best Practices](https://mod
 ## Forbidden actions
 
 - Do not disable, skip, or no-op lint, tests, typecheck, Semgrep, gitleaks, or npm audit to make CI pass.
+- Do not weaken or delete security tests for path traversal, symlink escape, secret redaction, or init identity.
+- Do not log with `console.log` or ad-hoc `console.error` in `src/`. Use `src/logger.ts`.
 - Do not commit secrets, `.env` files, or npm tokens.
 - Do not log request arguments that may contain credentials.
 - Do not read or write paths outside the allowed root.
