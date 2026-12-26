@@ -28,13 +28,12 @@ const TEXT_FILES = [
   'LICENSE',
   'CHANGELOG.md',
   'src/config.ts',
-  'docs/ARCHITECTURE.md',
   'server.json',
   '.github/CODEOWNERS',
   '.github/PULL_REQUEST_TEMPLATE.md',
 ];
 
-const TEXT_DIRECTORIES = ['docs-site', 'docs/decisions'];
+const TEXT_DIRECTORIES = ['docs', 'docs-site'];
 const TEXT_EXTENSIONS = new Set([
   '.md',
   '.mdx',

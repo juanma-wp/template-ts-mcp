@@ -1,7 +1,4 @@
----
-title: Getting started
-description: 'Install, build, and run the {{SERVER_NAME}} MCP server.'
----
+# Getting started
 
 ## Requirements
 
@@ -35,6 +32,6 @@ node dist/cli.js
 
 ## Next steps
 
-1. Point `MCP_ALLOWED_ROOT` at the directory `read_text_file` may read. See [Configuration](../configuration/).
-2. Register the server in your host. See [Client setup](../clients/).
+1. Point `MCP_ALLOWED_ROOT` at the directory `read_text_file` may read. See [Configuration](configuration.md).
+2. Register the server in your host. See [Client setup](clients.md).
 3. Call `echo` to confirm the host can reach the server.

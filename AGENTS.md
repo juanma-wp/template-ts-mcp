@@ -42,7 +42,8 @@ Always run `npm run check` before opening or updating a pull request.
 - Prefer small, focused pull requests.
 - Use conventional commits (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`).
 - Update `docs/ARCHITECTURE.md` when tools, transport, configuration, or trust boundaries change.
-- Update user-facing docs when tools, configuration, or transport change: `README.md`, `docs-site/` tool pages, `CHANGELOG.md`, `package.json` listing metadata, and `server.json`.
+- Keep `docs/` as the single source of truth for documentation. Write plain Markdown there. Do not add content files under `docs-site/`.
+- Update user-facing docs when tools, configuration, or transport change: `README.md`, `docs/` tool pages, `CHANGELOG.md`, `package.json` listing metadata, and `server.json`.
 - Add an ADR under `docs/decisions/` for significant technical decisions.
 - Write pull request descriptions for a reader who did not write the code. Use the PR template sections.
 
@@ -55,8 +56,9 @@ A change is done when all of the following are true:
 - Integration coverage still spawns the server and calls tools through an MCP client
 - Security rules below still hold
 - README, AGENTS.md, `docs/ARCHITECTURE.md`, and client registration snippets stay accurate
-- New or changed user-facing behavior is documented in the README tool list, the matching `docs-site/` tool page, `CHANGELOG.md`, npm listing metadata, and `server.json`
-- `npm run check:docs` passes: registered tools, Zod input schemas, README tool list, and docs pages agree
+- New or changed user-facing behavior is documented in the README tool list, the matching `docs/` tool page, `CHANGELOG.md`, npm listing metadata, and `server.json`
+- `npm run check:docs` passes: registered tools, Zod input schemas, README tool list, and `docs/` pages agree
+- `docs-site/` contains no committed Markdown content; the site is built from `docs/`
 - Significant technical decisions have an ADR
 - The PR explainer policy stays intact: same-repo PRs run automatically, fork PRs need a maintainer `explain-pr` label, Dependabot is skipped, and a missing secret stays green
 - CI is green
@@ -72,7 +74,8 @@ Treat these as high-risk. Change them only with tests and a clear reason:
 - Logging and secret redaction in `src/logger.ts`
 - Timeouts in `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
 - GitHub Actions workflows, especially release, publish, docs deploy, and the PR explainer
-- User-facing docs checks in `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, and `scripts/check-release-metadata.mjs`
+- User-facing docs checks in `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, `scripts/check-docs-site-purity.mjs`, and `scripts/check-release-metadata.mjs`
+- Documentation source files under `docs/`
 - `server.json` and `package.json` listing metadata (`description`, `keywords`, `homepage`, `repository`, `mcpName`)
 - The PR explainer trigger policy in `.github/workflows/pr-explainer.yml` and `.github/workflows/pr-explainer-fork.yml`
 - `bin/protect-branch`
@@ -108,6 +111,7 @@ These rules are mandatory. They follow [MCP Security Best Practices](https://mod
 
 ## Code understanding
 
+- Keep `docs/` as the documentation source of truth. `docs-site/` only builds that tree.
 - Keep `docs/ARCHITECTURE.md` accurate. It is the living map of tools, transport, and trust boundaries.
 - Record significant technical decisions in `docs/decisions/` using `0000-template.md`.
 - The PR explainer runs automatically for same-repo pull requests. Fork pull requests need a maintainer to add `explain-pr`. Dependabot pull requests are skipped. A missing `PR_EXPLAINER_API_KEY` skips green.

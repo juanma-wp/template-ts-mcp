@@ -221,9 +221,13 @@ jobs:
         working-directory: docs-site
         run: npm ci
 
+      - name: Reject committed docs content under docs-site
+        run: node scripts/check-docs-site-purity.mjs
+
       - name: Build docs site
         working-directory: docs-site
         env:
           DOCS_OWNER: ${{ github.repository_owner }}
           DOCS_REPO: ${{ github.event.repository.name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: npm run build

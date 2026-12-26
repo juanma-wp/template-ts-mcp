@@ -1,7 +1,4 @@
----
-title: Client setup
-description: 'Register {{SERVER_NAME}} in Claude Code, Cursor, and other MCP hosts.'
----
+# Client setup
 
 Publish the package first, or point the client at a local build. Every example uses stdio.
 

@@ -7,20 +7,25 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TOOL_DOCS_DIR = path.join(ROOT, 'docs-site', 'src', 'content', 'docs', 'tools');
 const REQUIRED_PAGES = [
-  'docs-site/src/content/docs/index.md',
-  'docs-site/src/content/docs/getting-started.md',
-  'docs-site/src/content/docs/clients.md',
-  'docs-site/src/content/docs/configuration.md',
-  'docs-site/src/content/docs/faq.md',
-  'docs-site/src/content/docs/changelog.md',
-  'docs-site/src/content/docs/tools/index.md',
+  'docs/index.md',
+  'docs/getting-started.md',
+  'docs/clients.md',
+  'docs/configuration.md',
+  'docs/faq.md',
+  'docs/changelog.md',
+  'docs/tools/index.md',
+  'docs/ARCHITECTURE.md',
+  'docs/decisions/README.md',
 ];
 const REQUIRED_SECTIONS = ['## Inputs', '## Outputs', '## Errors', '## Security notes'];
 
 export function toolDocSlug(toolName) {
   return toolName.replaceAll('_', '-');
+}
+
+export function toolNameFromSlug(slug) {
+  return slug.replaceAll('-', '_');
 }
 
 export function extractReadmeTools(readme) {
@@ -54,22 +59,6 @@ export function extractSchemaProperties(schema) {
   }
 
   return Object.keys(properties);
-}
-
-export function parseToolFrontmatter(markdown) {
-  const match = markdown.match(/^---\n([\s\S]*?)\n---/);
-  if (!match?.[1]) {
-    return {};
-  }
-
-  const fields = {};
-  for (const line of match[1].split('\n')) {
-    const field = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
-    if (field?.[1]) {
-      fields[field[1]] = field[2].replace(/^['"]|['"]$/g, '');
-    }
-  }
-  return fields;
 }
 
 export function compareNameSets(label, expected, actual) {
@@ -137,23 +126,24 @@ export async function listRegisteredTools(root = ROOT) {
   }
 }
 
-async function loadToolPages() {
-  if (!(await fileExists(TOOL_DOCS_DIR))) {
-    throw new Error('docs-site/src/content/docs/tools is missing.');
+async function loadToolPages(root) {
+  const toolDocsDir = path.join(root, 'docs', 'tools');
+  if (!(await fileExists(toolDocsDir))) {
+    throw new Error('docs/tools is missing.');
   }
 
-  const entries = await readdir(TOOL_DOCS_DIR);
+  const entries = await readdir(toolDocsDir);
   const pages = [];
   for (const entry of entries) {
     if (!entry.endsWith('.md') || entry === 'index.md') {
       continue;
     }
-    const markdown = await readFile(path.join(TOOL_DOCS_DIR, entry), 'utf8');
-    const frontmatter = parseToolFrontmatter(markdown);
+    const markdown = await readFile(path.join(toolDocsDir, entry), 'utf8');
+    const slug = entry.replace(/\.md$/, '');
     pages.push({
       file: entry,
-      slug: entry.replace(/\.md$/, ''),
-      tool: frontmatter.tool ?? '',
+      slug,
+      tool: toolNameFromSlug(slug),
       markdown,
     });
   }
@@ -176,17 +166,13 @@ export async function collectToolDocErrors(options = {}) {
   const registeredNames = tools.map((tool) => tool.name).sort();
   errors.push(...compareNameSets('README tool list', registeredNames, readmeTools));
 
-  const pages = options.pages ?? (await loadToolPages());
+  const pages = options.pages ?? (await loadToolPages(root));
   const documentedNames = pages.map((page) => page.tool).filter(Boolean);
   errors.push(...compareNameSets('Docs tool pages', registeredNames, documentedNames));
+  errors.push(...compareNameSets('README tool list vs docs/tools', documentedNames, readmeTools));
 
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));
   for (const page of pages) {
-    if (!page.tool) {
-      errors.push(`${page.file} is missing frontmatter field "tool".`);
-      continue;
-    }
-
     const expectedSlug = toolDocSlug(page.tool);
     if (page.slug !== expectedSlug) {
       errors.push(`${page.file} should be named ${expectedSlug}.md for tool ${page.tool}.`);
@@ -225,14 +211,10 @@ export async function collectToolDocErrors(options = {}) {
     }
   }
 
-  const changelog = await readFile(path.join(root, 'CHANGELOG.md'), 'utf8');
-  const docsChangelog = await readFile(
-    path.join(root, 'docs-site', 'src', 'content', 'docs', 'changelog.md'),
-    'utf8',
-  );
-  const changelogVersions = changelogHeadings(changelog);
-  const docsVersions = changelogHeadings(docsChangelog);
-  errors.push(...compareNameSets('Docs changelog', changelogVersions, docsVersions));
+  const changelogPage = await readFile(path.join(root, 'docs', 'changelog.md'), 'utf8');
+  if (!changelogPage.includes('../CHANGELOG.md') && !changelogPage.includes('CHANGELOG.md')) {
+    errors.push('docs/changelog.md must link to CHANGELOG.md.');
+  }
 
   return errors;
 }

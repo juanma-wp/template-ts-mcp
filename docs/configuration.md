@@ -1,7 +1,4 @@
----
-title: Configuration
-description: 'Environment variables and runtime limits for {{SERVER_NAME}}.'
----
+# Configuration
 
 The server reads configuration from environment variables. Hosts should set these in the MCP server `env` block.
 

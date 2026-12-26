@@ -23,6 +23,13 @@ export default defineConfig({
         { label: 'Configuration', slug: 'configuration' },
         { label: 'FAQ', slug: 'faq' },
         { label: 'Changelog', slug: 'changelog' },
+        {
+          label: 'Contributing / Internals',
+          items: [
+            { label: 'Architecture', slug: 'architecture' },
+            { autogenerate: { directory: 'decisions' } },
+          ],
+        },
       ],
     }),
   ],

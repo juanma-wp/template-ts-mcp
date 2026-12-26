@@ -26,7 +26,7 @@ describe('docs impact check', () => {
         'src/tools/echo.ts',
         'README.md',
         'CHANGELOG.md',
-        'docs-site/src/content/docs/tools/echo.md',
+        'docs/tools/echo.md',
         'server.json',
       ],
       labels: [],

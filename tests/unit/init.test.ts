@@ -70,10 +70,7 @@ describe('npm run init', () => {
       const config = await readFile(path.join(target, 'src', 'config.ts'), 'utf8');
       const readme = await readFile(path.join(target, 'README.md'), 'utf8');
       const architecture = await readFile(path.join(target, 'docs', 'ARCHITECTURE.md'), 'utf8');
-      const docsIndex = await readFile(
-        path.join(target, 'docs-site', 'src', 'content', 'docs', 'index.md'),
-        'utf8',
-      );
+      const docsIndex = await readFile(path.join(target, 'docs', 'index.md'), 'utf8');
       const serverJson = JSON.parse(await readFile(path.join(target, 'server.json'), 'utf8')) as {
         name: string;
         packages: Array<{ identifier: string }>;

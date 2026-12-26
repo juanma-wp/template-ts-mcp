@@ -5,7 +5,15 @@ import { execFileSync } from 'node:child_process';
 const SENSITIVE_PREFIXES = ['src/tools/', 'src/server.ts', 'src/cli.ts', 'src/config.ts'];
 const README_PATH = 'README.md';
 const CHANGELOG_PATH = 'CHANGELOG.md';
-const DOCS_SITE_PREFIX = 'docs-site/src/content/docs/';
+const USER_DOC_PREFIXES = [
+  'docs/index.md',
+  'docs/getting-started.md',
+  'docs/clients.md',
+  'docs/configuration.md',
+  'docs/faq.md',
+  'docs/changelog.md',
+  'docs/tools/',
+];
 const LISTING_PATHS = ['package.json', 'server.json'];
 const OPT_OUT_LABEL = 'skip-docs-impact';
 
@@ -35,8 +43,8 @@ export function evaluateDocsImpact({ files, labels }) {
   if (!files.includes(CHANGELOG_PATH)) {
     missing.push(CHANGELOG_PATH);
   }
-  if (!touches(files, [DOCS_SITE_PREFIX])) {
-    missing.push(`${DOCS_SITE_PREFIX} (tool reference or related docs page)`);
+  if (!touches(files, USER_DOC_PREFIXES)) {
+    missing.push('docs/ user-facing pages (tool reference or related docs)');
   }
   if (!touches(files, LISTING_PATHS)) {
     missing.push('package.json or server.json listing metadata');

@@ -85,6 +85,7 @@ jobs:
         env:
           DOCS_OWNER: ${{ github.repository_owner }}
           DOCS_REPO: ${{ github.event.repository.name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: npm run build
 
       - name: Upload Pages artifact

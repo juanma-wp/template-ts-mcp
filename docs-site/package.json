@@ -7,12 +7,11 @@
     "npm": ">=11.10.0"
   },
   "scripts": {
-    "dev": "node ./scripts/sync-changelog.mjs && astro dev",
+    "dev": "node ./scripts/sync-content.mjs && astro dev",
     "start": "npm run dev",
-    "build": "node ./scripts/sync-changelog.mjs && astro build",
-    "build:pages": "DOCS_OWNER=\"${DOCS_OWNER:-example}\" DOCS_REPO=\"${DOCS_REPO:-mcp-server-template}\" npm run build",
+    "build": "node ./scripts/sync-content.mjs && astro build",
     "preview": "astro preview",
-    "sync-changelog": "node ./scripts/sync-changelog.mjs"
+    "sync-content": "node ./scripts/sync-content.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.3",

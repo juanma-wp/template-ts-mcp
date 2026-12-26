@@ -5,8 +5,8 @@ import {
   compareNameSets,
   extractReadmeTools,
   extractSchemaProperties,
-  parseToolFrontmatter,
   toolDocSlug,
+  toolNameFromSlug,
 } from '../../scripts/check-tool-docs.mjs';
 
 describe('tool docs helpers', () => {
@@ -28,13 +28,10 @@ describe('tool docs helpers', () => {
 
   it('maps tool names to docs slugs and reads schema properties', () => {
     expect(toolDocSlug('read_text_file')).toBe('read-text-file');
+    expect(toolNameFromSlug('read-text-file')).toBe('read_text_file');
     expect(extractSchemaProperties({ properties: { message: { type: 'string' } } })).toEqual([
       'message',
     ]);
-    expect(parseToolFrontmatter('---\ntitle: echo\ntool: echo\n---\n')).toEqual({
-      title: 'echo',
-      tool: 'echo',
-    });
   });
 
   it('reports missing and extra names', () => {

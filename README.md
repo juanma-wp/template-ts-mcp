@@ -66,7 +66,7 @@ The server speaks MCP over stdio. stdout is reserved for JSON-RPC; logs go to st
 
 <!-- tool-list:end -->
 
-Full tool reference, including inputs, outputs, errors, and security notes, lives in the [docs site](docs-site/).
+Full tool reference, including inputs, outputs, errors, and security notes, lives in [docs/tools/](docs/tools/).
 
 ```bash
 npm run build
@@ -154,8 +154,8 @@ For a local checkout during development:
 | `npm audit --audit-level=high` | Fails on high or critical dependency advisories                                                                                                                |
 | husky + lint-staged            | Pre-commit format and lint of staged files                                                                                                                     |
 | `docs`                         | Fails a PR that changes tools, transport, or config without updating `docs/ARCHITECTURE.md` or adding an ADR. Opt out with the `skip-architecture-docs` label. |
-| `docs-impact`                  | Fails a PR that changes tools, transport, or config without updating the README, docs site, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.  |
-| `docs-site`                    | Builds the Astro Starlight docs site.                                                                                                                          |
+| `docs-impact`                  | Fails a PR that changes tools, transport, or config without updating the README, `docs/`, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.    |
+| `docs-site`                    | Builds the Astro Starlight docs site from `docs/` and fails if content is committed under `docs-site/`.                                                        |
 | `pr-explainer`                 | Posts one English walkthrough for same-repo PRs. Fork PRs need a maintainer to add `explain-pr`. Dependabot and a missing secret skip cleanly.                 |
 
 CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`, `docs`, `docs-impact`, `docs-site`.
@@ -164,16 +164,19 @@ CI job names are stable so they can be required on `main`: `check (22)`, `check 
 
 User-facing docs live in four places and must stay aligned when tools, configuration, or transport change:
 
-| Surface             | Location                                                                      | Audience                                   |
-| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| npm / GitHub README | [README.md](README.md)                                                        | Package consumers                          |
-| Docs site           | [docs-site/](docs-site/)                                                      | Users installing or registering the server |
-| npm listing         | `package.json` `description`, `keywords`, `homepage`, `repository`, `mcpName` | npm and MCP Registry ownership checks      |
-| MCP Registry        | [server.json](server.json)                                                    | Registry clients                           |
+| Surface             | Location                                                                      | Audience                                  |
+| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| npm / GitHub README | [README.md](README.md)                                                        | Package consumers                         |
+| Docs source         | [docs/](docs/)                                                                | GitHub readers and the docs site          |
+| Docs site           | [docs-site/](docs-site/)                                                      | Starlight build of `docs/`; no local copy |
+| npm listing         | `package.json` `description`, `keywords`, `homepage`, `repository`, `mcpName` | npm and MCP Registry ownership checks     |
+| MCP Registry        | [server.json](server.json)                                                    | Registry clients                          |
 
-`npm run check` fails if a registered tool has no docs page, a docs page names a missing tool, the README tool list drifts, or a tool page omits a live Zod input property.
+`docs/` is the single source of truth. It holds getting started, client setup, one page per tool, configuration, FAQ, changelog, [ARCHITECTURE.md](docs/ARCHITECTURE.md), and [decisions](docs/decisions/). `docs-site/` contains only Starlight config and build glue. The site copies `docs/` at build time.
 
-Preview the docs site:
+`npm run check` fails if a registered tool has no `docs/tools/` page, a docs page names a missing tool, the README tool list drifts, or a tool page omits a live Zod input property. It also fails if Markdown content is committed under `docs-site/`.
+
+Read the Markdown in [docs/](docs/) on GitHub, or preview the generated site:
 
 ```bash
 npm --prefix docs-site install

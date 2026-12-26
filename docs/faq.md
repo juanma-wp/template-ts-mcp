@@ -1,11 +1,8 @@
----
-title: FAQ
-description: 'Common questions about installing, registering, and operating {{SERVER_NAME}}.'
----
+# FAQ
 
 ## Why does the server use stdio only?
 
-Local MCP hosts start servers as child processes. stdio avoids an unauthenticated HTTP port. See the architecture notes in the repository.
+Local MCP hosts start servers as child processes. stdio avoids an unauthenticated HTTP port. See [Architecture](ARCHITECTURE.md).
 
 ## Why is `read_text_file` refusing a path?
 
@@ -25,6 +22,6 @@ Bump `package.json`, `server.json`, and `CHANGELOG.md` to the same version, tag 
 
 ## Where is the production listing?
 
-- npm: package metadata (`description`, `keywords`, `homepage`, `repository`) and this repository README
-- MCP Registry: `server.json`
+- npm: package metadata (`description`, `keywords`, `homepage`, `repository`) and the repository [README](../README.md)
+- MCP Registry: [`server.json`](../server.json)
 - Docs site: GitHub Pages, when Pages is enabled for the repository

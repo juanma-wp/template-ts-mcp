@@ -22,6 +22,12 @@
     "types": ["node"],
     "rootDir": "."
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.d.mts", "vitest.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "scripts/**/*.d.mts",
+    "docs-site/scripts/**/*.d.mts",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

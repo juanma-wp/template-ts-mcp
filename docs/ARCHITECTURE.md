@@ -105,7 +105,8 @@ sequenceDiagram
 - `src/logger.ts`
 - `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
 - GitHub Actions release, publish, and docs deploy workflows
-- `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, and `server.json`
+- `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, `scripts/check-docs-site-purity.mjs`, and `server.json`
+- Documentation source files under `docs/`
 
 ## Documentation system
 
@@ -114,7 +115,8 @@ User-facing behavior is published in four places that CI keeps aligned:
 | Surface      | Location       | Role                                                           |
 | ------------ | -------------- | -------------------------------------------------------------- |
 | README       | `README.md`    | npm package page and GitHub landing page                       |
-| Docs site    | `docs-site/`   | Starlight site deployed to GitHub Pages                        |
+| Docs source  | `docs/`        | Plain Markdown source of truth, readable on GitHub             |
+| Docs site    | `docs-site/`   | Starlight config and build glue; no committed content          |
 | npm listing  | `package.json` | `description`, `keywords`, `homepage`, `repository`, `mcpName` |
 | MCP Registry | `server.json`  | Official registry metadata for the stdio npm package           |
 
@@ -122,9 +124,9 @@ User-facing behavior is published in four places that CI keeps aligned:
 flowchart LR
   Tools["Registered tools and Zod schemas"] --> Check["check-tool-docs"]
   Readme["README tool list"] --> Check
-  Pages["docs-site tool pages"] --> Check
+  Pages["docs tool pages"] --> Check
   Check --> CI["npm run check"]
-  Impact["docs-impact"] --> Docs["README, docs-site, CHANGELOG, listings"]
+  Impact["docs-impact"] --> Docs["README, docs/, CHANGELOG, listings"]
   Release["release tag"] --> Meta["CHANGELOG, package.json, server.json"]
   Meta --> Npm["npm publish"]
   Npm --> Registry["mcp-publisher"]
@@ -137,9 +139,11 @@ flowchart LR
 - the README tool list does not match the registered tools
 - a tool page omits a live input property from the Zod-derived JSON Schema
 
-The `docs-impact` pull request check fails when `src/tools/`, `src/server.ts`, `src/cli.ts`, or `src/config.ts` change without updates to the README, docs site content, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.
+The `docs-impact` pull request check fails when `src/tools/`, `src/server.ts`, `src/cli.ts`, or `src/config.ts` change without updates to the README, `docs/` user-facing pages, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.
 
-GitHub Pages deploy runs on `main` and skips cleanly when Pages is not enabled. `npm run init` rewrites docs-site and listing placeholders.
+`docs/` holds getting started, client setup, tool pages, configuration, FAQ, changelog, `ARCHITECTURE.md`, and `decisions/`. The Starlight site copies that tree at build time, injects titles from the first heading, and rewrites relative `.md` links for the site. The generated copy is gitignored. `scripts/check-docs-site-purity.mjs` fails if Markdown content is committed under `docs-site/`.
+
+GitHub Pages deploy runs on `main` and skips cleanly when Pages is not enabled. `npm run init` rewrites `docs/` and listing placeholders.
 
 ## Related decisions
 

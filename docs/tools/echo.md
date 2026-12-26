@@ -1,8 +1,4 @@
----
-title: echo
-description: Return a validated message. Useful as a connectivity check.
-tool: echo
----
+# echo
 
 Return the provided message. Useful as a connectivity check.
 
