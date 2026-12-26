@@ -57,10 +57,16 @@ If you maintain the template itself, enable **Template repository** in GitHub Se
 
 The server speaks MCP over stdio. stdout is reserved for JSON-RPC; logs go to stderr.
 
+<!-- tool-list:start -->
+
 | Tool             | Purpose                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `echo`           | Returns a validated message. Useful as a connectivity check.                                                                                                              |
 | `read_text_file` | Reads a UTF-8 file under `MCP_ALLOWED_ROOT` (default: process cwd). Paths are confined to that root, including symlink checks. File content is wrapped as untrusted data. |
+
+<!-- tool-list:end -->
+
+Full tool reference, including inputs, outputs, errors, and security notes, lives in the [docs site](docs-site/).
 
 ```bash
 npm run build
@@ -148,9 +154,33 @@ For a local checkout during development:
 | `npm audit --audit-level=high` | Fails on high or critical dependency advisories                                                                                                                |
 | husky + lint-staged            | Pre-commit format and lint of staged files                                                                                                                     |
 | `docs`                         | Fails a PR that changes tools, transport, or config without updating `docs/ARCHITECTURE.md` or adding an ADR. Opt out with the `skip-architecture-docs` label. |
+| `docs-impact`                  | Fails a PR that changes tools, transport, or config without updating the README, docs site, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.  |
+| `docs-site`                    | Builds the Astro Starlight docs site.                                                                                                                          |
 | `pr-explainer`                 | Posts one English walkthrough for same-repo PRs. Fork PRs need a maintainer to add `explain-pr`. Dependabot and a missing secret skip cleanly.                 |
 
-CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`, `docs`.
+CI job names are stable so they can be required on `main`: `check (22)`, `check (24)`, `check (26)`, `build`, `semgrep`, `gitleaks`, `audit`, `docs`, `docs-impact`, `docs-site`.
+
+## Documentation
+
+User-facing docs live in four places and must stay aligned when tools, configuration, or transport change:
+
+| Surface             | Location                                                                      | Audience                                   |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| npm / GitHub README | [README.md](README.md)                                                        | Package consumers                          |
+| Docs site           | [docs-site/](docs-site/)                                                      | Users installing or registering the server |
+| npm listing         | `package.json` `description`, `keywords`, `homepage`, `repository`, `mcpName` | npm and MCP Registry ownership checks      |
+| MCP Registry        | [server.json](server.json)                                                    | Registry clients                           |
+
+`npm run check` fails if a registered tool has no docs page, a docs page names a missing tool, the README tool list drifts, or a tool page omits a live Zod input property.
+
+Preview the docs site:
+
+```bash
+npm --prefix docs-site install
+npm run docs:dev
+```
+
+GitHub Pages deploys from `main` when Pages is enabled for the repository. If Pages is not enabled, the deploy workflow skips cleanly. After `npm run init`, enable **Settings → Pages → GitHub Actions**.
 
 ## Code understanding
 
@@ -202,7 +232,9 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The release workflow checks that the tag is on `main` and matches `package.json`, then builds, tests, audits, and publishes with `npm publish --provenance` when `NPM_TOKEN` is set or npm trusted publishing (OIDC) is configured. If neither credential is available, publish is skipped. A publish error fails the job.
+The release workflow checks that the tag is on `main` and matches `package.json`, validates the matching `CHANGELOG.md` section, `package.json` listing metadata, and `server.json` versions, then builds, tests, audits, and publishes with `npm publish --provenance` when `NPM_TOKEN` is set or npm trusted publishing (OIDC) is configured. If neither credential is available, publish is skipped. A publish error fails the job.
+
+After a successful npm publish, the workflow publishes `server.json` to the official MCP Registry with a pinned, Sigstore-verified `mcp-publisher`. Registry publish is gated on credentials: set repository variable `MCP_REGISTRY_PUBLISH=true` to use GitHub OIDC, or set secret `MCP_GITHUB_TOKEN` for PAT login. If neither is present, or npm publish was skipped, registry publish skips cleanly.
 
 Trusted publishing needs npm `>=11.5.1`, `id-token: write`, and a trusted publisher whose workflow filename is `release.yml`. `package.json` requires npm `>=11.10.0` so `.npmrc` `min-release-age=7` is enforced. Node 22 ships npm 10, so upgrade npm before installing (`npm install -g npm@11`). CI installs npm 11 on every Node version. Dependabot cooldown does not depend on the local npm version.
 

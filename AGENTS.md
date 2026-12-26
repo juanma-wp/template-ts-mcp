@@ -15,16 +15,19 @@ This is a TypeScript/Node stdio MCP server published to npm. The sample tools ar
 
 ## Commands
 
-| Command             | Purpose                                         |
-| ------------------- | ----------------------------------------------- |
-| `npm install`       | Install dependencies and husky hooks            |
-| `npm run init`      | One-time identity setup (removed after it runs) |
-| `npm run typecheck` | Strict TypeScript check                         |
-| `npm run lint`      | ESLint + Prettier check                         |
-| `npm test`          | Unit tests and stdio integration tests          |
-| `npm run check`     | typecheck + lint + test                         |
-| `npm run build`     | Emit `dist/`                                    |
-| `npm start`         | Run the built stdio server                      |
+| Command              | Purpose                                         |
+| -------------------- | ----------------------------------------------- |
+| `npm install`        | Install dependencies and husky hooks            |
+| `npm run init`       | One-time identity setup (removed after it runs) |
+| `npm run typecheck`  | Strict TypeScript check                         |
+| `npm run lint`       | ESLint + Prettier check                         |
+| `npm test`           | Unit tests and stdio integration tests          |
+| `npm run check`      | typecheck + lint + test + tool docs             |
+| `npm run check:docs` | Build and verify tool docs, README, listings    |
+| `npm run docs:dev`   | Preview the Starlight docs site                 |
+| `npm run docs:build` | Build the Starlight docs site                   |
+| `npm run build`      | Emit `dist/`                                    |
+| `npm start`          | Run the built stdio server                      |
 
 Always run `npm run check` before opening or updating a pull request.
 
@@ -39,6 +42,7 @@ Always run `npm run check` before opening or updating a pull request.
 - Prefer small, focused pull requests.
 - Use conventional commits (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`).
 - Update `docs/ARCHITECTURE.md` when tools, transport, configuration, or trust boundaries change.
+- Update user-facing docs when tools, configuration, or transport change: `README.md`, `docs-site/` tool pages, `CHANGELOG.md`, `package.json` listing metadata, and `server.json`.
 - Add an ADR under `docs/decisions/` for significant technical decisions.
 - Write pull request descriptions for a reader who did not write the code. Use the PR template sections.
 
@@ -51,6 +55,8 @@ A change is done when all of the following are true:
 - Integration coverage still spawns the server and calls tools through an MCP client
 - Security rules below still hold
 - README, AGENTS.md, `docs/ARCHITECTURE.md`, and client registration snippets stay accurate
+- New or changed user-facing behavior is documented in the README tool list, the matching `docs-site/` tool page, `CHANGELOG.md`, npm listing metadata, and `server.json`
+- `npm run check:docs` passes: registered tools, Zod input schemas, README tool list, and docs pages agree
 - Significant technical decisions have an ADR
 - The PR explainer policy stays intact: same-repo PRs run automatically, fork PRs need a maintainer `explain-pr` label, Dependabot is skipped, and a missing secret stays green
 - CI is green
@@ -65,7 +71,9 @@ Treat these as high-risk. Change them only with tests and a clear reason:
 - Untrusted content wrapping in `src/security/untrusted.ts`
 - Logging and secret redaction in `src/logger.ts`
 - Timeouts in `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
-- GitHub Actions workflows, especially release, publish, and the PR explainer
+- GitHub Actions workflows, especially release, publish, docs deploy, and the PR explainer
+- User-facing docs checks in `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, and `scripts/check-release-metadata.mjs`
+- `server.json` and `package.json` listing metadata (`description`, `keywords`, `homepage`, `repository`, `mcpName`)
 - The PR explainer trigger policy in `.github/workflows/pr-explainer.yml` and `.github/workflows/pr-explainer-fork.yml`
 - `bin/protect-branch`
 - Dependency updates that affect `@modelcontextprotocol/server`, `@modelcontextprotocol/client`, `zod`, or the toolchain

@@ -1,0 +1,28 @@
+{
+  "name": "mcp-server-docs-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22",
+    "npm": ">=11.10.0"
+  },
+  "scripts": {
+    "dev": "node ./scripts/sync-changelog.mjs && astro dev",
+    "start": "npm run dev",
+    "build": "node ./scripts/sync-changelog.mjs && astro build",
+    "build:pages": "DOCS_OWNER=\"${DOCS_OWNER:-example}\" DOCS_REPO=\"${DOCS_REPO:-mcp-server-template}\" npm run build",
+    "preview": "astro preview",
+    "sync-changelog": "node ./scripts/sync-changelog.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.3",
+    "astro": "7.5.2",
+    "sharp": "0.35.6"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "sharp": "0.35.6"
+  }
+}

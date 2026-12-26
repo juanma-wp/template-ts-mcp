@@ -17,6 +17,7 @@ const PLACEHOLDERS = {
   SERVER_NAME: '{{SERVER_NAME}}',
   BIN_NAME: '{{BIN_NAME}}',
   REPOSITORY_URL: '{{REPOSITORY_URL}}',
+  MCP_NAME: '{{MCP_NAME}}',
 };
 
 const TEXT_FILES = [
@@ -25,11 +26,27 @@ const TEXT_FILES = [
   'CLAUDE.md',
   'SECURITY.md',
   'LICENSE',
+  'CHANGELOG.md',
   'src/config.ts',
   'docs/ARCHITECTURE.md',
+  'server.json',
   '.github/CODEOWNERS',
   '.github/PULL_REQUEST_TEMPLATE.md',
 ];
+
+const TEXT_DIRECTORIES = ['docs-site', 'docs/decisions'];
+const TEXT_EXTENSIONS = new Set([
+  '.md',
+  '.mdx',
+  '.mjs',
+  '.ts',
+  '.json',
+  '.yml',
+  '.yaml',
+  '.html',
+  '.css',
+]);
+const SKIP_DIRECTORIES = new Set(['node_modules', 'dist', '.astro', '.git']);
 
 function parseArgs(argv) {
   const values = {};
@@ -127,6 +144,69 @@ async function fileExists(filePath) {
   }
 }
 
+async function rewriteTextFile(filePath, replacements) {
+  if (!(await fileExists(filePath))) {
+    return;
+  }
+  const original = await readFile(filePath, 'utf8');
+  const updated = replaceAll(original, replacements);
+  if (updated !== original) {
+    await writeFile(filePath, updated);
+  }
+}
+
+async function rewriteTextDirectory(directory, replacements) {
+  if (!(await fileExists(directory))) {
+    return;
+  }
+
+  const entries = await readdir(directory, { withFileTypes: true });
+  for (const entry of entries) {
+    if (SKIP_DIRECTORIES.has(entry.name)) {
+      continue;
+    }
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      await rewriteTextDirectory(fullPath, replacements);
+      continue;
+    }
+    if (TEXT_EXTENSIONS.has(path.extname(entry.name))) {
+      await rewriteTextFile(fullPath, replacements);
+    }
+  }
+}
+
+async function rewriteDocsSiteIdentity(answers) {
+  const configPath = path.join(ROOT, 'docs-site', 'astro.config.mjs');
+  if (!(await fileExists(configPath))) {
+    return;
+  }
+
+  const original = await readFile(configPath, 'utf8');
+  const updated = original
+    .replace("process.env.DOCS_OWNER ?? 'example'", `process.env.DOCS_OWNER ?? '${answers.owner}'`)
+    .replace(
+      "process.env.DOCS_REPO ?? 'mcp-server-template'",
+      `process.env.DOCS_REPO ?? '${answers.repo}'`,
+    );
+  if (updated !== original) {
+    await writeFile(configPath, updated);
+  }
+}
+
+async function truncateRegistryDescription() {
+  const serverPath = path.join(ROOT, 'server.json');
+  if (!(await fileExists(serverPath))) {
+    return;
+  }
+
+  const server = JSON.parse(await readFile(serverPath, 'utf8'));
+  if (typeof server.description === 'string' && server.description.length > 100) {
+    server.description = `${server.description.slice(0, 97)}...`;
+    await writeFile(serverPath, `${JSON.stringify(server, null, 2)}\n`);
+  }
+}
+
 async function rewritePackageJson(answers) {
   const packagePath = path.join(ROOT, 'package.json');
   const manifest = JSON.parse(await readFile(packagePath, 'utf8'));
@@ -141,7 +221,8 @@ async function rewritePackageJson(answers) {
     type: 'git',
     url: `git+${answers.repositoryUrl}.git`,
   };
-  manifest.homepage = `${answers.repositoryUrl}#readme`;
+  manifest.homepage = `https://${answers.owner}.github.io/${answers.repo}/`;
+  manifest.mcpName = answers.mcpName;
   manifest.bugs = {
     url: `${answers.repositoryUrl}/issues`,
   };
@@ -204,6 +285,7 @@ async function main() {
   assertSlug(answers.owner, 'owner');
   assertSlug(answers.repo, 'repo');
   answers.repositoryUrl = `https://github.com/${answers.owner}/${answers.repo}`;
+  answers.mcpName = `io.github.${answers.owner}/${answers.serverName}`;
 
   const replacements = [
     [PLACEHOLDERS.DESCRIPTION, answers.description],
@@ -214,22 +296,22 @@ async function main() {
     [PLACEHOLDERS.SERVER_NAME, answers.serverName],
     [PLACEHOLDERS.BIN_NAME, answers.binName],
     [PLACEHOLDERS.REPOSITORY_URL, answers.repositoryUrl],
+    [PLACEHOLDERS.MCP_NAME, answers.mcpName],
   ];
 
   await rewritePackageJson(answers);
   await rewriteLockfile(answers);
 
   for (const relative of TEXT_FILES) {
-    const filePath = path.join(ROOT, relative);
-    if (!(await fileExists(filePath))) {
-      continue;
-    }
-    const original = await readFile(filePath, 'utf8');
-    const updated = replaceAll(original, replacements);
-    if (updated !== original) {
-      await writeFile(filePath, updated);
-    }
+    await rewriteTextFile(path.join(ROOT, relative), replacements);
   }
+
+  for (const relative of TEXT_DIRECTORIES) {
+    await rewriteTextDirectory(path.join(ROOT, relative), replacements);
+  }
+
+  await truncateRegistryDescription();
+  await rewriteDocsSiteIdentity(answers);
 
   const initScript = path.join(ROOT, 'scripts', 'init.mjs');
   if (await fileExists(initScript)) {

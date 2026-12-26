@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "{{MCP_NAME}}",
+  "title": "{{SERVER_NAME}}",
+  "description": "{{DESCRIPTION}}",
+  "websiteUrl": "https://{{OWNER}}.github.io/{{REPO}}/",
+  "repository": {
+    "url": "{{REPOSITORY_URL}}",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "{{PACKAGE_NAME}}",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MCP_ALLOWED_ROOT",
+          "description": "Directory read_text_file may read. Defaults to the process working directory.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "MCP_TOOL_TIMEOUT_MS",
+          "description": "Per-tool timeout in milliseconds. Default 10000, maximum 60000.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

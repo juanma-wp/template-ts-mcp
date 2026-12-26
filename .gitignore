@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/
 *.tsbuildinfo
 .env
 .env.*

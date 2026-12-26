@@ -9,6 +9,12 @@
     "model-context-protocol",
     "modelcontextprotocol"
   ],
+  "homepage": "https://{{OWNER}}.github.io/{{REPO}}/",
+  "repository": {
+    "type": "git",
+    "url": "git+{{REPOSITORY_URL}}.git"
+  },
+  "mcpName": "{{MCP_NAME}}",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -38,7 +44,10 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "npm run build && vitest run tests/integration",
     "test:watch": "vitest tests/unit",
-    "check": "npm run typecheck && npm run lint && npm test",
+    "check:docs": "npm run build && node scripts/check-tool-docs.mjs && node scripts/check-release-metadata.mjs",
+    "docs:dev": "npm --prefix docs-site run dev",
+    "docs:build": "npm --prefix docs-site run build",
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:docs",
     "prepack": "npm run build",
     "prepare": "node scripts/install-hooks.mjs"
   },
