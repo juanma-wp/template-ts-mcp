@@ -17,7 +17,10 @@ async function copyTemplate(): Promise<string> {
         (!relative.startsWith('node_modules') &&
           !relative.startsWith('dist') &&
           !relative.startsWith('.git') &&
-          !relative.startsWith('coverage'))
+          !relative.startsWith('coverage') &&
+          !relative.startsWith('docs-site/node_modules') &&
+          !relative.startsWith('docs-site/dist') &&
+          !relative.startsWith('docs-site/.astro'))
       );
     },
   });
@@ -67,11 +70,22 @@ describe('npm run init', () => {
       const config = await readFile(path.join(target, 'src', 'config.ts'), 'utf8');
       const readme = await readFile(path.join(target, 'README.md'), 'utf8');
       const architecture = await readFile(path.join(target, 'docs', 'ARCHITECTURE.md'), 'utf8');
+      const docsIndex = await readFile(path.join(target, 'docs', 'index.md'), 'utf8');
+      const serverJson = JSON.parse(await readFile(path.join(target, 'server.json'), 'utf8')) as {
+        name: string;
+        packages: Array<{ identifier: string }>;
+      };
+      const initializedManifest = manifest as typeof manifest & {
+        homepage?: string;
+        mcpName?: string;
+      };
 
       expect(manifest.name).toBe('@acme/hello-mcp');
       expect(manifest.bin['hello-mcp']).toBe('./dist/cli.js');
       expect(manifest.scripts.init).toBeUndefined();
       expect(manifest.private).toBeUndefined();
+      expect(initializedManifest.homepage).toBe('https://acme.github.io/hello-mcp/');
+      expect(initializedManifest.mcpName).toBe('io.github.acme/hello-mcp');
       expect(config).toContain("export const SERVER_NAME = 'hello-mcp'");
       expect(config).not.toContain('@acme/hello-mcp');
       expect(readme).toContain('hello-mcp');
@@ -79,6 +93,16 @@ describe('npm run init', () => {
       expect(readme).not.toContain('{{PACKAGE_NAME}}');
       expect(architecture).toContain('hello-mcp');
       expect(architecture).not.toContain('{{SERVER_NAME}}');
+      expect(docsIndex).toContain('hello-mcp');
+      expect(docsIndex).not.toContain('{{SERVER_NAME}}');
+      expect(serverJson.name).toBe('io.github.acme/hello-mcp');
+      expect(serverJson.packages[0]?.identifier).toBe('@acme/hello-mcp');
+      const astroConfig = await readFile(
+        path.join(target, 'docs-site', 'astro.config.mjs'),
+        'utf8',
+      );
+      expect(astroConfig).toContain("process.env.DOCS_OWNER ?? 'acme'");
+      expect(astroConfig).toContain("process.env.DOCS_REPO ?? 'hello-mcp'");
     } finally {
       await rm(target, { recursive: true, force: true });
     }

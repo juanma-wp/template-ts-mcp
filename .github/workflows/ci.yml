@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -169,3 +170,64 @@ jobs:
         run: |
           git fetch origin "$BASE_BRANCH"
           node scripts/check-architecture-docs.mjs
+
+  docs-impact:
+    name: docs-impact
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Require user-facing docs for tool, transport, or config changes
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git fetch origin "$BASE_BRANCH"
+          node scripts/check-docs-impact.mjs
+
+  docs-site:
+    name: docs-site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+
+      - name: Use npm with min-release-age support
+        run: npm install -g npm@11.21.3
+
+      - name: Install docs site dependencies
+        working-directory: docs-site
+        run: npm ci
+
+      - name: Reject committed docs content under docs-site
+        run: node scripts/check-docs-site-purity.mjs
+
+      - name: Build docs site
+        working-directory: docs-site
+        env:
+          DOCS_OWNER: ${{ github.repository_owner }}
+          DOCS_REPO: ${{ github.event.repository.name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: npm run build

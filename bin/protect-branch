@@ -38,7 +38,9 @@ gh api \
       "semgrep",
       "gitleaks",
       "audit",
-      "docs"
+      "docs",
+      "docs-impact",
+      "docs-site"
     ]
   },
   "enforce_admins": true,

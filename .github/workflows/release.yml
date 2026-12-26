@@ -48,6 +48,11 @@ jobs:
             exit 1
           fi
 
+      - name: Validate changelog and listing metadata
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          RELEASE_VERSION="$VERSION" node scripts/check-release-metadata.mjs
+
       - name: Install dependencies
         run: npm ci
 
@@ -61,6 +66,7 @@ jobs:
         run: npm run build
 
       - name: Publish to npm
+        id: npm
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -68,13 +74,86 @@ jobs:
           if [ -n "${NPM_TOKEN}" ]; then
             echo "Publishing with NPM_TOKEN"
             npm publish --provenance --access public
+            echo "published=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL}" ]; then
             echo "NPM_TOKEN is not set; publishing with npm trusted publishing (OIDC)"
             npm publish --provenance --access public
+            echo "published=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
+          echo "published=false" >> "$GITHUB_OUTPUT"
           echo "Skipping npm publish: NPM_TOKEN is absent and OIDC trusted publishing is unavailable"
+
+      - name: Decide whether to publish to the MCP Registry
+        id: registry
+        env:
+          NPM_PUBLISHED: ${{ steps.npm.outputs.published }}
+          MCP_REGISTRY_PUBLISH: ${{ vars.MCP_REGISTRY_PUBLISH }}
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+        run: |
+          if [ "${NPM_PUBLISHED}" != "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping MCP Registry publish: npm publish did not run."
+            exit 0
+          fi
+
+          if grep -q '{{' server.json package.json; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping MCP Registry publish: listing placeholders are still present."
+            exit 0
+          fi
+
+          if [ "${MCP_REGISTRY_PUBLISH}" = "true" ] || [ -n "${MCP_GITHUB_TOKEN}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "MCP Registry publish is enabled."
+            exit 0
+          fi
+
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+          echo "Skipping MCP Registry publish: set MCP_REGISTRY_PUBLISH=true for GitHub OIDC, or set MCP_GITHUB_TOKEN."
+
+      - name: Install cosign
+        if: steps.registry.outputs.enabled == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.registry.outputs.enabled == 'true'
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.41
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Authenticate to the MCP Registry
+        if: steps.registry.outputs.enabled == 'true'
+        env:
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+          MCP_REGISTRY_PUBLISH: ${{ vars.MCP_REGISTRY_PUBLISH }}
+        run: |
+          set -euo pipefail
+          if [ -n "${MCP_GITHUB_TOKEN}" ]; then
+            ./mcp-publisher login github --token "${MCP_GITHUB_TOKEN}"
+          else
+            ./mcp-publisher login github-oidc
+          fi
+
+      - name: Publish server to the MCP Registry
+        if: steps.registry.outputs.enabled == 'true'
+        run: ./mcp-publisher publish

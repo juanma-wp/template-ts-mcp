@@ -1,0 +1,27 @@
+{
+  "name": "mcp-server-docs-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22",
+    "npm": ">=11.10.0"
+  },
+  "scripts": {
+    "dev": "node ./scripts/sync-content.mjs && astro dev",
+    "start": "npm run dev",
+    "build": "node ./scripts/sync-content.mjs && astro build",
+    "preview": "astro preview",
+    "sync-content": "node ./scripts/sync-content.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.3",
+    "astro": "7.5.2",
+    "sharp": "0.35.6"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "sharp": "0.35.6"
+  }
+}

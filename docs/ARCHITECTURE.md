@@ -1,6 +1,6 @@
 # Architecture
 
-Living map of the `{{SERVER_NAME}}` MCP server. Update this file when tools, transport, configuration, or trust boundaries change.
+Living map of the `{{SERVER_NAME}}` MCP server. Update this file when tools, transport, configuration, trust boundaries, or the documentation system change.
 
 ## Purpose
 
@@ -104,7 +104,46 @@ sequenceDiagram
 - `src/security/untrusted.ts`
 - `src/logger.ts`
 - `src/timeout.ts` and `MCP_TOOL_TIMEOUT_MS`
-- GitHub Actions release and publish workflows
+- GitHub Actions release, publish, and docs deploy workflows
+- `scripts/check-tool-docs.mjs`, `scripts/check-docs-impact.mjs`, `scripts/check-docs-site-purity.mjs`, and `server.json`
+- Documentation source files under `docs/`
+
+## Documentation system
+
+User-facing behavior is published in four places that CI keeps aligned:
+
+| Surface      | Location       | Role                                                           |
+| ------------ | -------------- | -------------------------------------------------------------- |
+| README       | `README.md`    | npm package page and GitHub landing page                       |
+| Docs source  | `docs/`        | Plain Markdown source of truth, readable on GitHub             |
+| Docs site    | `docs-site/`   | Starlight config and build glue; no committed content          |
+| npm listing  | `package.json` | `description`, `keywords`, `homepage`, `repository`, `mcpName` |
+| MCP Registry | `server.json`  | Official registry metadata for the stdio npm package           |
+
+```mermaid
+flowchart LR
+  Tools["Registered tools and Zod schemas"] --> Check["check-tool-docs"]
+  Readme["README tool list"] --> Check
+  Pages["docs tool pages"] --> Check
+  Check --> CI["npm run check"]
+  Impact["docs-impact"] --> Docs["README, docs/, CHANGELOG, listings"]
+  Release["release tag"] --> Meta["CHANGELOG, package.json, server.json"]
+  Meta --> Npm["npm publish"]
+  Npm --> Registry["mcp-publisher"]
+```
+
+`scripts/check-tool-docs.mjs` starts the built server, lists tools through an MCP client, and fails when:
+
+- a registered tool has no docs page
+- a docs page names a tool that is not registered
+- the README tool list does not match the registered tools
+- a tool page omits a live input property from the Zod-derived JSON Schema
+
+The `docs-impact` pull request check fails when `src/tools/`, `src/server.ts`, `src/cli.ts`, or `src/config.ts` change without updates to the README, `docs/` user-facing pages, CHANGELOG, and listing metadata. Opt out with `skip-docs-impact`.
+
+`docs/` holds getting started, client setup, tool pages, configuration, FAQ, changelog, `ARCHITECTURE.md`, and `decisions/`. The Starlight site copies that tree at build time, injects titles from the first heading, and rewrites relative `.md` links for the site. The generated copy is gitignored. `scripts/check-docs-site-purity.mjs` fails if Markdown content is committed under `docs-site/`.
+
+GitHub Pages deploy runs on `main` and skips cleanly when Pages is not enabled. `npm run init` rewrites `docs/` and listing placeholders.
 
 ## Related decisions
 
@@ -113,3 +152,4 @@ sequenceDiagram
 - [0003 untrusted-content wrapping with nonce](decisions/0003-untrusted-content-nonce.md)
 - [0004 supply-chain cooldowns](decisions/0004-supply-chain-cooldowns.md)
 - [0005 PR explainer trigger policy](decisions/0005-pr-explainer-trigger-policy.md)
+- [0006 documentation system](decisions/0006-documentation-system.md)
