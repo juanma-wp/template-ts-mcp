@@ -13,8 +13,8 @@ export function hasPlaceholder(value) {
 }
 
 export function changelogHasVersion(changelog, version) {
-  const pattern = new RegExp(`^##\\s+${version.replaceAll('.', '\\.')}\\s*$`, 'm');
-  return pattern.test(changelog);
+  const heading = `## ${version}`;
+  return changelog.split('\n').some((line) => line.trim() === heading);
 }
 
 export function evaluateReleaseMetadata({

@@ -25,6 +25,7 @@ describe('release metadata check', () => {
   it('accepts a matching changelog section', () => {
     expect(changelogHasVersion('# Changelog\n\n## 0.1.0\n', '0.1.0')).toBe(true);
     expect(changelogHasVersion('# Changelog\n\n## 0.2.0\n', '0.1.0')).toBe(false);
+    expect(changelogHasVersion('# Changelog\n\n## 0.1.0 extra\n', '0.1.0')).toBe(false);
   });
 
   it('passes when versions and listings agree', () => {
